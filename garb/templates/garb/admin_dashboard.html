@@ -1,0 +1,276 @@
+{% extends 'garb/base.html' %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="bi bi-speedometer2"></i> Admin Dashboard</h3>
+        <span class="text-muted">Welcome, {{ user.username }}</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            <div class="card stat-card">
+                <div class="number">{{ stats.total_reports }}</div>
+                <div class="label">Total Reports</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card stat-card">
+                <div class="number text-warning">{{ stats.pending }}</div>
+                <div class="label">Pending</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card stat-card">
+                <div class="number text-info">{{ stats.assigned }}</div>
+                <div class="label">Assigned</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card stat-card">
+                <div class="number" style="color:#fd7e14">{{ stats.in_progress }}</div>
+                <div class="label">In Progress</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card stat-card">
+                <div class="number text-success">{{ stats.completed }}</div>
+                <div class="label">Completed</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card stat-card">
+                <div class="number">{{ stats.drivers }}</div>
+                <div class="label">Drivers</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Map -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-map"></i> Live Tracking Map</span>
+                    <div>
+                        <span class="badge bg-success me-1">● Collection Points</span>
+                        <span class="badge bg-danger me-1">● Pending Reports</span>
+                        <span class="badge bg-primary">● Assigned Reports</span>
+                    </div>
+                </div>
+                <div class="card-body p-2">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Collection Points -->
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-geo-alt"></i> Collection Points ({{ collection_points.count }})</div>
+                <div class="card-body p-0" style="max-height: 200px; overflow-y: auto;">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Name</th><th>Address</th></tr></thead>
+                        <tbody>
+                            {% for point in collection_points %}
+                            <tr>
+                                <td>{{ point.name }}</td>
+                                <td class="small text-muted">{{ point.address|truncatechars:40 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center text-muted">No collection points yet</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="bi bi-people"></i> Registered Drivers</div>
+                <div class="card-body p-0" style="max-height: 150px; overflow-y: auto;">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Name</th><th>Phone</th></tr></thead>
+                        <tbody>
+                            {% for driver in drivers %}
+                            <tr>
+                                <td>{{ driver.user.username }}</td>
+                                <td><code>{{ driver.phone_number }}</code></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center text-muted">No drivers registered</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citizen Reports Table -->
+    <div class="card mt-4">
+        <div class="card-header"><i class="bi bi-exclamation-triangle"></i> Citizen Reports</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Citizen Phone</th>
+                            <th>Address</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Driver</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr id="report-{{ report.id }}">
+                            <td>#{{ report.id }}</td>
+                            <td>
+                                <a href="tel:{{ report.citizen_phone }}">
+                                    <i class="bi bi-telephone"></i> {{ report.citizen_phone }}
+                                </a>
+                            </td>
+                            <td class="small">{{ report.address|truncatechars:35 }}</td>
+                            <td class="small">{{ report.description|truncatechars:40 }}</td>
+                            <td>
+                                <span class="badge badge-{{ report.status }}">{{ report.get_status_display }}</span>
+                            </td>
+                            <td>
+                                {% if report.assigned_driver %}
+                                    {{ report.assigned_driver.username }}
+                                    <br><small class="text-muted">{{ report.assigned_driver.profile.phone_number }}</small>
+                                {% else %}
+                                    <span class="text-muted">Not assigned</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">{{ report.created_at|date:"M d, H:i" }}</td>
+                            <td>
+                                <div class="d-flex flex-column gap-1">
+                                    <!-- Assign Driver -->
+                                    <form method="post" action="{% url 'admin_assign_driver' report.id %}" class="d-flex gap-1">
+                                        {% csrf_token %}
+                                        <input type="text" name="driver_phone" class="form-control form-control-sm" placeholder="Driver phone" style="width:120px" required>
+                                        <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+                                    </form>
+                                    <!-- Update Status -->
+                                    <form method="post" action="{% url 'admin_update_status' report.id %}" class="d-flex gap-1">
+                                        {% csrf_token %}
+                                        <select name="status" class="form-select form-select-sm" style="width:120px">
+                                            {% for value, label in status_choices %}
+                                            <option value="{{ value }}" {% if report.status == value %}selected{% endif %}>{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Update</button>
+                                    </form>
+                                    {% if report.latitude and report.longitude %}
+                                    <button class="btn btn-sm btn-outline-info" onclick="focusReport({{ report.latitude }}, {{ report.longitude }})">
+                                        <i class="bi bi-geo-alt"></i> View on Map
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="text-center text-muted py-4">No citizen reports yet</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const mapData = {{ map_data|safe }};
+    let map, adminMap;
+
+    function initAdminMap() {
+        const defaultCenter = { lat: 28.6139, lng: 77.2090 };
+        map = new google.maps.Map(document.getElementById('map'), {
+            zoom: 12,
+            center: defaultCenter,
+            mapTypeControl: true,
+            streetViewControl: false,
+        });
+        adminMap = map;
+        const bounds = new google.maps.LatLngBounds();
+        let hasMarkers = false;
+
+        // Collection points (green)
+        mapData.collection_points.forEach(point => {
+            const marker = new google.maps.Marker({
+                position: { lat: point.lat, lng: point.lng },
+                map: map,
+                title: point.name,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 10,
+                    fillColor: '#198754',
+                    fillOpacity: 1,
+                    strokeColor: '#fff',
+                    strokeWeight: 2,
+                },
+            });
+            const info = new google.maps.InfoWindow({
+                content: `<strong>${point.name}</strong><br>${point.address}<br><em>Collection Point</em>`,
+            });
+            marker.addListener('click', () => info.open(map, marker));
+            bounds.extend(marker.getPosition());
+            hasMarkers = true;
+        });
+
+        // Citizen reports
+        mapData.reports.forEach(report => {
+            const color = report.status === 'completed' ? '#198754'
+                : report.status === 'pending' ? '#dc3545' : '#0d6efd';
+            const marker = new google.maps.Marker({
+                position: { lat: report.lat, lng: report.lng },
+                map: map,
+                title: `Report #${report.id}`,
+                icon: {
+                    path: google.maps.SymbolPath.BACKWARD_CLOSED_ARROW,
+                    scale: 6,
+                    fillColor: color,
+                    fillOpacity: 1,
+                    strokeColor: '#fff',
+                    strokeWeight: 1,
+                },
+            });
+            const info = new google.maps.InfoWindow({
+                content: `<strong>Report #${report.id}</strong><br>
+                    Phone: ${report.phone}<br>
+                    ${report.address}<br>
+                    Status: ${report.status}<br>
+                    Driver: ${report.driver || 'Not assigned'}`,
+            });
+            marker.addListener('click', () => info.open(map, marker));
+            bounds.extend(marker.getPosition());
+            hasMarkers = true;
+        });
+
+        if (hasMarkers) map.fitBounds(bounds);
+    }
+
+    function focusReport(lat, lng) {
+        if (adminMap) {
+            adminMap.setCenter({ lat, lng });
+            adminMap.setZoom(16);
+        }
+    }
+</script>
+{% if google_maps_api_key %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initAdminMap" async defer></script>
+{% else %}
+<script>
+    document.getElementById('map').innerHTML = '<div class="alert alert-warning m-3">Google Maps API key not configured. Set GOOGLE_MAPS_API_KEY in settings.</div>';
+</script>
+{% endif %}
+{% endblock %}

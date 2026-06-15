@@ -1,0 +1,127 @@
+{% extends 'garb/base.html' %}
+
+{% block title %}Report Issue{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card p-4">
+                <div class="mb-4">
+                    <h3><i class="bi bi-exclamation-triangle"></i> Report Garbage Issue</h3>
+                    <p class="text-muted">Reporting as: <strong>{{ phone }}</strong></p>
+                </div>
+
+                <form method="post" id="report-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="latitude" id="latitude">
+                    <input type="hidden" name="longitude" id="longitude">
+
+                    <div class="mb-3">
+                        <label class="form-label">Address / Location</label>
+                        {{ form.address }}
+                        <small class="text-muted">Type the address and it will be located on the map below</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        {{ form.description }}
+                    </div>
+
+                    <div class="mb-3">
+                        <div id="map" style="height: 300px; border-radius: 8px;"></div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Submit Report
+                        </button>
+                        <a href="{% url 'citizen_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let reportMap, reportMarker, geocoder;
+
+    function initReportMap() {
+        const defaultCenter = { lat: 28.6139, lng: 77.2090 };
+        reportMap = new google.maps.Map(document.getElementById('map'), {
+            zoom: 13,
+            center: defaultCenter,
+        });
+        geocoder = new google.maps.Geocoder();
+
+        reportMarker = new google.maps.Marker({
+            map: reportMap,
+            draggable: true,
+            visible: false,
+        });
+
+        reportMarker.addListener('dragend', () => {
+            const pos = reportMarker.getPosition();
+            document.getElementById('latitude').value = pos.lat();
+            document.getElementById('longitude').value = pos.lng();
+            reverseGeocode(pos);
+        });
+
+        reportMap.addListener('click', (e) => {
+            placeMarker(e.latLng);
+        });
+
+        const addressInput = document.getElementById('report-address');
+        let debounceTimer;
+        addressInput.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => geocodeAddress(addressInput.value), 800);
+        });
+    }
+
+    function placeMarker(location) {
+        reportMarker.setPosition(location);
+        reportMarker.setVisible(true);
+        document.getElementById('latitude').value = location.lat();
+        document.getElementById('longitude').value = location.lng();
+        reportMap.panTo(location);
+    }
+
+    function geocodeAddress(address) {
+        if (!address || !geocoder) return;
+        geocoder.geocode({ address }, (results, status) => {
+            if (status === 'OK' && results[0]) {
+                placeMarker(results[0].geometry.location);
+                reportMap.setZoom(16);
+            }
+        });
+    }
+
+    function reverseGeocode(latLng) {
+        geocoder.geocode({ location: latLng }, (results, status) => {
+            if (status === 'OK' && results[0]) {
+                document.getElementById('report-address').value = results[0].formatted_address;
+            }
+        });
+    }
+
+    document.getElementById('report-form').addEventListener('submit', function(e) {
+        const lat = document.getElementById('latitude').value;
+        const lng = document.getElementById('longitude').value;
+        if (!lat || !lng) {
+            e.preventDefault();
+            alert('Please enter a valid address or click on the map to set the location.');
+        }
+    });
+</script>
+{% if google_maps_api_key %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places&callback=initReportMap" async defer></script>
+{% else %}
+<script>
+    document.getElementById('map').innerHTML = '<div class="alert alert-warning m-3">Google Maps API key not configured. You can still submit a report without map location.</div>';
+</script>
+{% endif %}
+{% endblock %}

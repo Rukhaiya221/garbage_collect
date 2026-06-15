@@ -1,0 +1,87 @@
+{% extends 'garb/base.html' %}
+
+{% block title %}Home - Smart Waste Management{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-5 fw-bold mb-3">
+            <i class="bi bi-recycle"></i> Smart Waste Management System
+        </h1>
+        <p class="lead mb-0">Building Cleaner Cities Through Intelligent Waste Management Solutions</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row g-4 justify-content-center">
+        <div class="col-md-4">
+            <div class="card role-card h-100 text-center">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="role-icon mb-3"><i class="bi bi-shield-lock"></i></div>
+                    <h4>Admin Portal</h4>
+                    <p class="text-muted flex-grow-1">Manage collection points, view citizen reports, assign drivers, and track operations on the map.</p>
+                    <div class="d-flex gap-2 justify-content-center mt-3">
+                        <a href="{% url 'admin_login' %}" class="btn btn-primary btn-sm">Login</a>
+                        <a href="{% url 'admin_register' %}" class="btn btn-outline-primary btn-sm">Register</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card role-card h-100 text-center">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="role-icon mb-3"><i class="bi bi-truck"></i></div>
+                    <h4>Driver Portal</h4>
+                    <p class="text-muted flex-grow-1">View assigned collection areas, track routes live on Google Maps, and update task status.</p>
+                    <div class="d-flex gap-2 justify-content-center mt-3">
+                        <a href="{% url 'driver_login' %}" class="btn btn-primary btn-sm">Login</a>
+                        <a href="{% url 'driver_register' %}" class="btn btn-outline-primary btn-sm">Register</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card role-card h-100 text-center">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="role-icon mb-3"><i class="bi bi-telephone"></i></div>
+                    <h4>Citizen Portal</h4>
+                    <p class="text-muted flex-grow-1">Enter with your phone number to report uncollected garbage and track resolution status.</p>
+                    <div class="mt-3">
+                        <a href="{% url 'citizen_entry' %}" class="btn btn-primary btn-sm">Enter Phone Number</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card p-4">
+                <h5 class="mb-3"><i class="bi bi-info-circle"></i> How It Works</h5>
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <i class="bi bi-geo-alt fs-2 text-success"></i>
+                        <h6 class="mt-2">1. Report Issue</h6>
+                        <small class="text-muted">Citizens report uncollected garbage with address</small>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="bi bi-eye fs-2 text-success"></i>
+                        <h6 class="mt-2">2. Admin Reviews</h6>
+                        <small class="text-muted">Admin views reports on map and assigns a driver</small>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="bi bi-map fs-2 text-success"></i>
+                        <h6 class="mt-2">3. Driver Collects</h6>
+                        <small class="text-muted">Driver navigates to location with live GPS tracking</small>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="bi bi-check-circle fs-2 text-success"></i>
+                        <h6 class="mt-2">4. Mark Complete</h6>
+                        <small class="text-muted">Driver updates status when garbage is collected</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
